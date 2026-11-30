@@ -57,12 +57,12 @@ fitness-app/
 │  ├─ error.tsx                error boundary (client)
 │  ├─ not-found.tsx            404 page (unknown URL, invalid id, someone else's data)
 │  ├─ login/page.tsx           F1
-│  ├─ account/                 any role: own details + change password (trainer, client)
+│  ├─ account/                 trainer + client: own details + change password
 │  ├─ logout/route.ts          route handler: deletes the cookie (used on 401)
 │  ├─ manager/
 │  │  ├─ layout.tsx            requireRole("Manager")
 │  │  ├─ loading.tsx
-│  │  └─ page.tsx              F2 trainers (open one to see its clients, delete) + create trainer
+│  │  └─ page.tsx              F2 trainers (open one to see its clients; edit, delete) + create trainer
 │  ├─ trainer/
 │  │  ├─ layout.tsx            requireRole("PersonalTrainer")
 │  │  ├─ loading.tsx
@@ -112,10 +112,10 @@ fitness-app/
 | Route | Role | Requirement |
 | --- | --- | --- |
 | `/login` | public | F1 |
-| `/manager` | Manager | F2.1, F2.2 (+ extra: each trainer's clients, delete trainer/client) |
+| `/manager` | Manager | F2.1, F2.2 (+ extra: each trainer's clients, edit/delete trainer) |
 | `/trainer/clients` | PersonalTrainer | F3 |
 | `/trainer/clients/[id]` | PersonalTrainer | extra: a client's programs |
-| `/account` | any | extra: own details, change password |
+| `/account` | PersonalTrainer, Client | extra: own details, change password |
 | `/trainer/programs` | PersonalTrainer | F4.1 |
 | `/trainer/programs/new` | PersonalTrainer | F4.2 |
 | `/trainer/programs/[id]` | PersonalTrainer | F4.3, F5 |

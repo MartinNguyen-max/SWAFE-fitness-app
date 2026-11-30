@@ -88,8 +88,8 @@ Every important choice we make is written here with the date and the reason. New
 ### D16 – Deleting trainers, clients, programs and exercises (2026-11-23)
 
 **Decision:** One `DeleteButton` (asks with `confirm()`) is used with four server actions:
-- `deleteTrainer()` (manager): only our `g10_` trainers, and only when they have no clients – the button is disabled until their clients are deleted.
-- `deleteClient()` (manager or trainer): deletes the client's workout programs first, then the client.
+- `deleteTrainer()` (manager): only our `g10_` trainers, and only when they have no clients. For a trainer with clients, clicking Delete shows a message explaining why instead of asking for confirmation. The backend refuses it too (database error 500, tested 2026-11-30).
+- `deleteClient()` (trainer only): deletes the client's workout programs first, then the client. *Updated 2026-11-30:* the manager can't delete clients any more – the backend doesn't let the manager delete programs, so the client's programs would be left behind.
 - `deleteProgram()` (trainer): own programs only; the backend also deletes the exercises.
 - `deleteExercise()` (trainer): only exercises in the trainer's own programs.
 
@@ -112,8 +112,8 @@ Every important choice we make is written here with the date and the reason. New
 
 ### D20 – Account page and change password (2026-11-23)
 
-**Decision:** `/account` (click your name in the top bar) shows your details. Trainers and clients can change their password there; it needs the current password and the new one twice.
-**Why:** The backend only supports changing your own password, with the old password (a trainer can't reset a client's password, and the manager isn't supported).
+**Decision:** `/account` (click your name in the top bar) shows your details and lets trainers and clients change their password; it needs the current password and the new one twice. The manager has no account page – the top bar just shows "Manager", and `/account` redirects to `/manager`.
+**Why:** The backend only supports changing your own password, with the old password. A trainer can't reset a client's password, and for the manager it answers "Cannot change password for managers" (tested 2026-11-30).
 
 ### D21 – Clients see their trainer, trainers see each client's programs (2026-11-23)
 

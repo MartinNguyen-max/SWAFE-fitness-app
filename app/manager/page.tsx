@@ -4,7 +4,7 @@ import DeleteButton from "@/components/DeleteButton";
 import EditDialog from "@/components/EditDialog";
 import EditUserForm from "@/components/EditUserForm";
 import { Avatar, badgeClass, Card, EmptyText, PageHeader, SectionTitle } from "@/components/ui";
-import { deleteClient, deleteTrainer, updateUser } from "@/lib/actions";
+import { deleteTrainer, updateUser } from "@/lib/actions";
 import { apiFetch } from "@/lib/api";
 import type { WorkoutProgram } from "@/lib/types";
 import { getGroupTrainersAndClients } from "@/lib/users";
@@ -56,7 +56,15 @@ export default async function ManagerPage() {
                       <DeleteButton
                         action={deleteTrainer.bind(null, trainer.userId)}
                         confirmText={`Delete ${name}? This cannot be undone.`}
-                        disabledReason={trainerClients.length > 0 ? "Delete this trainer's clients first" : undefined}
+                        // The backend refuses to delete a trainer who still has clients,
+                        // so clicking Delete shows this message instead
+                        blockedReason={
+                          trainerClients.length > 0
+                            ? `${trainer.firstName} can't be deleted because they still have ${trainerClients.length} ${
+                                trainerClients.length === 1 ? "client" : "clients"
+                              }. The trainer must delete their clients first.`
+                            : undefined
+                        }
                       />
                     </div>
                   }
@@ -74,13 +82,11 @@ export default async function ManagerPage() {
                               <span className="block font-medium text-slate-900">{clientName}</span>
                               <span className="block text-sm text-slate-500">{client.email}</span>
                             </span>
+                            {/* No delete here: the manager may not delete programs, so deleting a client
+                                would leave their programs behind. Only the trainer deletes clients. */}
                             <span className="text-sm text-slate-600">
                               {count} {count === 1 ? "program" : "programs"}
                             </span>
-                            <DeleteButton
-                              action={deleteClient.bind(null, client.userId)}
-                              confirmText={`Delete ${clientName} and their workout programs? This cannot be undone.`}
-                            />
                           </li>
                         );
                       })}

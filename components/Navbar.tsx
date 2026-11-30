@@ -41,20 +41,25 @@ export default async function Navbar() {
           ))}
         {session && (
           <div className="ml-auto flex items-center gap-3">
-            {/* Name links to the account page (details + change password) */}
-            <Link
-              href="/account"
-              title="My account"
-              className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100"
-            >
-              <span className="text-sm font-medium text-slate-900">{session.name}</span>
-              {/* The manager's name is "Manager", so only show the role when it says something new */}
-              {session.name !== roleName && (
-                <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
-                  {roleName}
-                </span>
-              )}
-            </Link>
+            {session.role === "Manager" ? (
+              // The manager can't change password (backend), so there is no account page – just show the role
+              <span className="px-2 py-1 text-sm font-medium text-slate-900">{session.name}</span>
+            ) : (
+              // Trainers and clients: name links to the account page (details + change password)
+              <Link
+                href="/account"
+                title="My account"
+                className="flex items-center gap-2 rounded-lg px-2 py-1 transition hover:bg-slate-100"
+              >
+                <span className="text-sm font-medium text-slate-900">{session.name}</span>
+                {/* Only show the role when it says something new compared to the name */}
+                {session.name !== roleName && (
+                  <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                    {roleName}
+                  </span>
+                )}
+              </Link>
+            )}
             <form action={logout}>
               <button className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
                 Log out

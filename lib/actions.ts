@@ -225,7 +225,8 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
 // ---------- Delete trainer / client ----------
 // Used with DeleteButton and bind(), e.g. deleteTrainer.bind(null, trainerId).
 
-// Manager deletes a trainer. Not allowed while the trainer has clients, so no client is left without a trainer.
+// Manager deletes a trainer. Not allowed while the trainer has clients – the backend refuses that
+// anyway (database error 500, tested 2026-11-30), so we give a clear message instead.
 export async function deleteTrainer(trainerId: number): Promise<FormState> {
   const session = await sessionWithRole("Manager");
   if (!session) return { error: "Only the manager can delete trainers." };
@@ -245,24 +246,17 @@ export async function deleteTrainer(trainerId: number): Promise<FormState> {
   return undefined;
 }
 
-// Manager or trainer deletes a client. The client's workout programs are deleted first,
+// Trainer deletes one of their clients. The client's workout programs are deleted first,
 // so no program is left pointing to a client that no longer exists.
+// Only trainers: the backend doesn't let the manager delete programs ("Only personal trainers can
+// call this endpoint"), so a manager deleting a client would leave the programs behind (tested 2026-11-30).
 export async function deleteClient(clientId: number): Promise<FormState> {
-  const session = await getSession();
+  const session = await sessionWithRole("PersonalTrainer");
+  if (!session) return { error: "Only trainers can delete clients." };
 
   try {
-    let programs: WorkoutProgram[];
-    if (session?.role === "PersonalTrainer") {
-      if (!(await isOwnClient(clientId))) return { error: "Client not found." };
-      programs = await apiFetch<WorkoutProgram[]>("/api/WorkoutPrograms/trainer");
-    } else if (session?.role === "Manager") {
-      const { clients } = await getGroupTrainersAndClients();
-      if (!clients.some((c) => c.userId === clientId)) return { error: "Client not found." };
-      programs = await apiFetch<WorkoutProgram[]>("/api/WorkoutPrograms"); // all programs in our group
-    } else {
-      return { error: "You are not allowed to delete clients." };
-    }
-
+    if (!(await isOwnClient(clientId))) return { error: "Client not found." };
+    const programs = await apiFetch<WorkoutProgram[]>("/api/WorkoutPrograms/trainer");
     for (const program of programs.filter((p) => p.clientId === clientId)) {
       await apiFetch(`/api/WorkoutPrograms/${program.workoutProgramId}`, { method: "DELETE" });
     }
@@ -272,10 +266,9 @@ export async function deleteClient(clientId: number): Promise<FormState> {
   }
 
   // "layout" refreshes every page below the path (lists, counts, dropdowns)
-  revalidatePath(session.role === "Manager" ? "/manager" : "/trainer", "layout");
-  // Deleted from the client's own page -> go back to the list
-  if (session.role === "PersonalTrainer") redirect("/trainer/clients");
-  return undefined;
+  revalidatePath("/trainer", "layout");
+  // Works from both the client list and the client's own page
+  redirect("/trainer/clients");
 }
 
 // ---------- Workout programs: create / edit / delete (F4.2 + extras) ----------

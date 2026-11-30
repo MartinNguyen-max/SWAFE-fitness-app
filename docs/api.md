@@ -45,12 +45,12 @@ Roles (`accountType`): `Manager`, `PersonalTrainer`, `Client`.
 | F2.2 List trainers | `GET /api/Users` | manager | Users of **all** groups; we keep `PersonalTrainer`s with a `g10_` email (D15) |
 | Trainer's clients (extra) | `GET /api/Users` | manager | Clients whose `personalTrainerId` is the trainer's id |
 | Delete trainer (extra) | `DELETE /api/Users/{id}` | manager | Only our own trainers without clients (D16) |
-| Delete client (extra) | `DELETE /api/WorkoutPrograms/{id}` for each of the client's programs, then `DELETE /api/Users/{id}` | manager, trainer | (D16) |
+| Delete client (extra) | `DELETE /api/WorkoutPrograms/{id}` for each of the client's programs, then `DELETE /api/Users/{id}` | trainer | (D16) |
 | Delete program (extra) | `DELETE /api/WorkoutPrograms/{id}` | trainer | Also deletes its exercises |
 | Delete exercise (extra) | `DELETE /api/Exercises/{id}` | trainer | |
 | Edit trainer / client (extra) | `PUT /api/Users/{id}` | manager (own trainers), trainer (own clients) | Body = `UserDto`. `password` is **required but ignored** – the password does not change |
 | Own profile (extra) | `GET /api/Users/{id}` | all | Used on `/account` and to get the email for a password change |
-| Change password (extra) | `PUT /api/Users/Password` | trainer, client | `{ email, oldPassword, password }`. Wrong old password -> `{"oldPassword": ["No match"]}` |
+| Change password (extra) | `PUT /api/Users/Password` | trainer, client (manager: "Cannot change password for managers") | `{ email, oldPassword, password }`. Wrong old password -> `{"oldPassword": ["No match"]}` |
 | Client's trainer (extra) | `GET /api/Users/Trainer` | client | "Your personal trainer" card |
 | Programs of one client (extra) | `GET /api/WorkoutPrograms/client/{id}` | trainer | Client details page |
 | Edit program (extra) | `PUT /api/WorkoutPrograms/{id}` | trainer | Body: `{ workoutProgramId, name, description, personalTrainerId, clientId }` |
@@ -75,6 +75,7 @@ Endpoints we do **not** use: `GET /api/Exercises`, `GET /api/Exercises/unassigne
 - The seeded data is not consistent about reps/time: Push ups has `time: ""`, and Plank has `repetitions: 0`.
 - Login errors come back as `{"": ["Invalid login"]}`.
 - (2026-11-23) Tested with temporary g10 users (deleted afterwards): the backend accepts `sets: -1` and similar, so all limits are checked in our server actions. A duplicate email gives `{"error": "Email address all ready registered"}`. A trainer can **not** reset a client's password – `PUT /api/Users/Password` always needs the old password. The manager can't delete exercises (`Only personal trainers can call this endpoint`).
+- (2026-11-30) As the manager: `DELETE /api/WorkoutPrograms/{id}` -> `Only personal trainers can call this endpoint`; `DELETE /api/Users/{clientId}` works but leaves the client's programs behind; deleting a trainer who still has clients fails with a database error (500).
 - (2026-11-23) `GET /api/Users/Clients` as the manager returns `400 {"error":"Only personal trainers can call this endpoint"}`.
 - (2026-11-23) `POST /api/Exercises/Program/{id}` with `time: null` fails with "The Time field is required". Send `time: ""` with repetitions, and `repetitions: 0` with a time.
 

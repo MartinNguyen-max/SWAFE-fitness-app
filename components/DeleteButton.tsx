@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/types";
 import { dangerButtonClass } from "./ui";
 
@@ -9,27 +9,43 @@ type Props = {
   action: () => Promise<FormState>;
   confirmText: string;
   label?: string;
-  disabledReason?: string; // when set, the button is disabled and this is shown on hover
+  // When set, deleting isn't possible: clicking the button shows this message instead
+  // (e.g. a trainer who still has clients)
+  blockedReason?: string;
 };
 
 // Client component: asks "Are you sure?" with confirm() in the browser, and shows the server's error
-export default function DeleteButton({ action, confirmText, label = "Delete", disabledReason }: Props) {
+export default function DeleteButton({ action, confirmText, label = "Delete", blockedReason }: Props) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const [showBlocked, setShowBlocked] = useState(false);
 
   return (
     <form
       action={formAction}
       onSubmit={(e) => {
-        if (!confirm(confirmText)) e.preventDefault();
+        if (blockedReason) {
+          e.preventDefault();
+          setShowBlocked(true);
+        } else if (!confirm(confirmText)) {
+          e.preventDefault();
+        }
       }}
       className="inline-block text-right"
     >
-      <span title={disabledReason}>
-        <button type="submit" disabled={pending || !!disabledReason} className={dangerButtonClass}>
-          {pending ? "Deleting..." : label}
-        </button>
-      </span>
-      {state?.error && <p className="mt-1 max-w-56 text-xs text-red-400">{state.error}</p>}
+      <button
+        type="submit"
+        disabled={pending}
+        title={blockedReason}
+        className={`${dangerButtonClass} ${blockedReason ? "opacity-60" : ""}`}
+      >
+        {pending ? "Deleting..." : label}
+      </button>
+      {showBlocked && blockedReason && (
+        <p role="alert" className="mt-1.5 max-w-60 rounded-lg bg-amber-50 px-2.5 py-1.5 text-left text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
+          {blockedReason}
+        </p>
+      )}
+      {state?.error && <p className="mt-1 max-w-56 text-xs text-red-600">{state.error}</p>}
     </form>
   );
 }
