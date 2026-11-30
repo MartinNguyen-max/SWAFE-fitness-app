@@ -60,9 +60,9 @@ export default async function ManagerPage() {
                         // so clicking Delete shows this message instead
                         blockedReason={
                           trainerClients.length > 0
-                            ? `${trainer.firstName} can't be deleted because they still have ${trainerClients.length} ${
+                            ? `Can't delete: ${trainer.firstName} still has ${trainerClients.length} ${
                                 trainerClients.length === 1 ? "client" : "clients"
-                              }. The trainer must delete their clients first.`
+                              }.`
                             : undefined
                         }
                       />

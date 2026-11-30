@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import type { FormState } from "@/lib/types";
 import { dangerButtonClass } from "./ui";
 
@@ -19,6 +19,13 @@ export default function DeleteButton({ action, confirmText, label = "Delete", bl
   const [state, formAction, pending] = useActionState(action, undefined);
   const [showBlocked, setShowBlocked] = useState(false);
 
+  // The popup hides itself after 4 seconds
+  useEffect(() => {
+    if (!showBlocked) return;
+    const timer = setTimeout(() => setShowBlocked(false), 4000);
+    return () => clearTimeout(timer);
+  }, [showBlocked]);
+
   return (
     <form
       action={formAction}
@@ -30,18 +37,24 @@ export default function DeleteButton({ action, confirmText, label = "Delete", bl
           e.preventDefault();
         }
       }}
-      className="inline-block text-right"
+      className="relative inline-block text-right"
     >
       <button
         type="submit"
         disabled={pending}
         title={blockedReason}
+        // Hide the popup again when the user clicks somewhere else
+        onBlur={() => setShowBlocked(false)}
         className={`${dangerButtonClass} ${blockedReason ? "opacity-60" : ""}`}
       >
         {pending ? "Deleting..." : label}
       </button>
+      {/* Floating popup (absolute), so it doesn't push the rest of the page around */}
       {showBlocked && blockedReason && (
-        <p role="alert" className="mt-1.5 max-w-60 rounded-lg bg-amber-50 px-2.5 py-1.5 text-left text-xs text-amber-800 ring-1 ring-inset ring-amber-200">
+        <p
+          role="alert"
+          className="absolute right-0 top-full z-20 mt-2 w-max max-w-56 rounded-lg bg-slate-900 px-3 py-2 text-left text-xs font-medium leading-snug text-white shadow-lg"
+        >
           {blockedReason}
         </p>
       )}
