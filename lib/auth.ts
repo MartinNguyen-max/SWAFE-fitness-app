@@ -42,6 +42,13 @@ export function homePath(role: Role): string {
   }
 }
 
+// Any logged-in user (used by /account)
+export async function requireSession(): Promise<Session> {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session;
+}
+
 // Used in the role layouts: redirect if not logged in or wrong role
 export async function requireRole(role: Role): Promise<Session> {
   const session = await getSession();

@@ -21,8 +21,8 @@ The assignment requires both. The rule we follow:
 
 - **Server components (default)**: all pages, layouts and the `Navbar`. They read the JWT from the cookie and call the backend directly on the server with `apiFetch()`. The browser never sees the token.
 - **Client components (`"use client"`)**: only where we need interactivity or browser state:
-  - `LoginForm`, `CreateUserForm`, `CreateProgramForm`, `AddExerciseForm` – use `useActionState` to show errors, success messages and a pending state
-  - `AddExerciseForm` also uses `useState` to switch between "Repetitions" and "Time"
+  - `LoginForm`, `CreateUserForm`, `EditUserForm`, `ProgramForm`, `ExerciseForm`, `ChangePasswordForm` – use `useActionState` (via `useFormAction`) to show errors, success messages and a pending state
+  - `ExerciseForm` also uses `useState` to switch between "Repetitions" and "Time"
   - `NavLink` – uses `usePathname()` to highlight the active link
   - `app/error.tsx` – error boundaries must be client components
 - **Server actions (`"use server"`, in `lib/actions.ts`)**: the forms submit to them. An action validates the input, calls the backend, and then calls `revalidatePath()` or `redirect()`.
@@ -55,15 +55,19 @@ fitness-app/
 │  ├─ layout.tsx               root layout: Navbar + <main>
 │  ├─ page.tsx                 "/" -> redirects to the role's start page or /login
 │  ├─ error.tsx                error boundary (client)
+│  ├─ not-found.tsx            404 page (unknown URL, invalid id, someone else's data)
 │  ├─ login/page.tsx           F1
+│  ├─ account/                 any role: own details + change password (trainer, client)
 │  ├─ logout/route.ts          route handler: deletes the cookie (used on 401)
 │  ├─ manager/
 │  │  ├─ layout.tsx            requireRole("Manager")
-│  │  └─ page.tsx              F2 create trainer
+│  │  ├─ loading.tsx
+│  │  └─ page.tsx              F2 trainers (open one to see its clients, delete) + create trainer
 │  ├─ trainer/
 │  │  ├─ layout.tsx            requireRole("PersonalTrainer")
 │  │  ├─ loading.tsx
-│  │  ├─ clients/page.tsx      F3 list + create client
+│  │  ├─ clients/page.tsx      F3 list + create client (+ edit, delete)
+│  │  ├─ clients/[id]/page.tsx one client: details + their programs (extra)
 │  │  └─ programs/
 │  │     ├─ page.tsx           F4.1 list of programs
 │  │     ├─ new/page.tsx       F4.2 create program
@@ -79,15 +83,25 @@ fitness-app/
 │  ├─ NavLink.tsx              client – active link
 │  ├─ LoginForm.tsx            client
 │  ├─ CreateUserForm.tsx       client – used by both manager and trainer
-│  ├─ CreateProgramForm.tsx    client
-│  ├─ AddExerciseForm.tsx      client
+│  ├─ EditUserForm.tsx         client – edit name/email (in an EditDialog)
+│  ├─ UserFields.tsx           name + email inputs shared by create/edit
+│  ├─ ProgramForm.tsx          client – create and edit program
+│  ├─ ExerciseForm.tsx         client – add and edit exercise (reps/time toggle)
+│  ├─ ChangePasswordForm.tsx   client
+│  ├─ EditDialog.tsx           client – "Edit" button + popup (<dialog>)
+│  ├─ MyTrainer.tsx            server – "Your personal trainer" card for clients
+│  ├─ DeleteButton.tsx         client – confirm() + any bound delete action
+│  ├─ Collapsible.tsx          client – open/close panel (manager's trainer list)
+│  ├─ useFormAction.ts         client hook – forms keep their values after an error
 │  ├─ ExerciseTable.tsx        server – the Exercise/Description/Sets/Reps-time table
 │  ├─ ProgramList.tsx          server – program cards, used by trainer and client
 │  └─ ui.tsx                   Card, Field, FormMessage + shared Tailwind classes
 ├─ lib/
 │  ├─ api.ts                   apiFetch() – base URL + Bearer token, error messages
 │  ├─ auth.ts                  getSession(), requireRole(), homePath()
-│  ├─ actions.ts               server actions: login, logout, createUser, createProgram, addExercise
+│  ├─ actions.ts               server actions: login, logout, create/update/delete for users, programs and exercises, changePassword
+│  ├─ users.ts                 the manager's view of our group's trainers and clients
+│  ├─ validation.ts            email rule and the g10 prefix
 │  └─ types.ts                 TypeScript types matching the DTOs in api.md
 ├─ docs/                       all project documentation
 └─ participants.txt
@@ -98,8 +112,10 @@ fitness-app/
 | Route | Role | Requirement |
 | --- | --- | --- |
 | `/login` | public | F1 |
-| `/manager` | Manager | F2.1 |
+| `/manager` | Manager | F2.1, F2.2 (+ extra: each trainer's clients, delete trainer/client) |
 | `/trainer/clients` | PersonalTrainer | F3 |
+| `/trainer/clients/[id]` | PersonalTrainer | extra: a client's programs |
+| `/account` | any | extra: own details, change password |
 | `/trainer/programs` | PersonalTrainer | F4.1 |
 | `/trainer/programs/new` | PersonalTrainer | F4.2 |
 | `/trainer/programs/[id]` | PersonalTrainer | F4.3, F5 |
@@ -108,4 +124,4 @@ fitness-app/
 
 ## Design
 
-The design is plain and simple: a dark navigation bar, a light grey background, white cards, and an emerald accent colour for buttons and links. Tables are used for clients and exercises, and cards for programs.
+Light theme: white cards with a soft shadow on a light grey (slate) background, dark high-contrast text, and one indigo accent for buttons, links, badges, the active menu item and the reps/time column. The top bar is white and stays at the top when scrolling. The font is Outfit. (A dark theme was tried first, but it was too hard to read.) All shared styles are in `components/ui.tsx`. Tables are used for trainers, clients and exercises, and cards for programs.

@@ -1,14 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
 import { login } from "@/lib/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "./ui";
+import { useFormAction } from "./useFormAction";
 
 export default function LoginForm() {
-  const [state, formAction, pending] = useActionState(login, undefined);
+  // Keeps the email and password in the fields when the login fails
+  const { state, pending, formProps } = useFormAction(login);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...formProps} className="space-y-4">
       <Field label="Email">
         <input name="email" type="email" required autoComplete="username" className={inputClass} />
       </Field>

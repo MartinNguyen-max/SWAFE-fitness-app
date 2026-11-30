@@ -29,8 +29,8 @@ What is left before hand-in, how to deploy, and which requirements are fulfilled
 | The user can login | ✅ | `/login` → `LoginForm` (client) → `login()` server action → JWT in an httpOnly cookie → redirect by role |
 | Manager can create users (personal trainers) | ✅ | `/manager` → `CreateUserForm` → `createUser()` sends `accountType: "PersonalTrainer"` |
 | Trainer can create users (clients) | ✅ | `/trainer/clients` → same form; the action sends `accountType: "Client"` and `personalTrainerId` = trainer's id |
-| Trainer can create a workout program for a client | ✅ | `/trainer/programs/new` → `CreateProgramForm` with a client dropdown → `POST /api/WorkoutPrograms` |
-| Trainer can add exercises to a program (name, description, sets, reps **or** time) | ✅ | `/trainer/programs/[id]` → `AddExerciseForm` with a "Repetitions / Time" switch → `POST /api/Exercises/Program/{id}` |
+| Trainer can create a workout program for a client | ✅ | `/trainer/programs/new` → `ProgramForm` with a client dropdown → `POST /api/WorkoutPrograms` |
+| Trainer can add exercises to a program (name, description, sets, reps **or** time) | ✅ | `/trainer/programs/[id]` → `ExerciseForm` with a "Repetitions / Time" switch → `POST /api/Exercises/Program/{id}` |
 | Trainer can see a list of workout programs | ✅ | `/trainer/programs` → `GET /api/WorkoutPrograms/trainer`, shown as cards with the client's name |
 | Trainer can see a specific workout program | ✅ | `/trainer/programs/[id]` → `ExerciseTable` (Exercise / Description / Sets / Reps/time, like the example in the PDF) |
 | Trainer can see a list of clients | ✅ | `/trainer/clients` → `GET /api/Users/Clients` |
@@ -44,7 +44,7 @@ Extras: role-based navbar, pages protected per role, logout, error and loading p
 | Requirement | Status | How |
 | --- | --- | --- |
 | Uses Next.js | ✅ | Next.js 16.4, App Router |
-| Both server-side and client-side components | ✅ | **Server:** all pages, layouts, `Navbar`, `ExerciseTable`, `ProgramList` (fetch data on the server). **Client:** `LoginForm`, `CreateUserForm`, `CreateProgramForm`, `AddExerciseForm`, `NavLink`, `error.tsx` |
+| Both server-side and client-side components | ✅ | **Server:** all pages, layouts, `Navbar`, `ExerciseTable`, `ProgramList` (fetch data on the server). **Client:** `LoginForm`, `CreateUserForm`, `ProgramForm`, `ExerciseForm`, `EditDialog`, `Collapsible`, `DeleteButton`, `NavLink`, `error.tsx` |
 | Uses the backend API | ✅ | `lib/api.ts` → `apiFetch()` with Bearer token |
 | Deployed to a public cloud | ❌ **not yet** | Vercel – see step 3 |
 

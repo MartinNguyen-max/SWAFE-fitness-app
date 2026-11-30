@@ -47,7 +47,7 @@ Every important choice we make is written here with the date and the reason. New
 
 ### D8 – Repetitions *or* time for exercises (2026-11-20)
 
-**Decision:** The add-exercise form has a choice of "Repetitions" or "Time". Only the chosen field is sent to the backend; the other is `null`.
+**Decision:** The add-exercise form has a choice of "Repetitions" or "Time". Only the chosen field is filled in; the other is sent as `""` (time) or `0` (repetitions). *Updated 2026-11-23:* sending `null` failed with "The Time field is required" – the backend requires both fields, so we copy how its seeded data does it.
 **Why:** The assignment says "number of repetitions **or** the time". The backend has both fields (`repetitions: int`, `time: string`).
 **Display:** The table shows `time` if it is set, otherwise `repetitions`. The backend's own seeded data sometimes has `repetitions: 0` together with a time, or `time: ""` together with repetitions.
 
@@ -56,12 +56,12 @@ Every important choice we make is written here with the date and the reason. New
 **Decision:** We removed `cacheComponents: true` and `partialPrefetching: true` from the `next.config.ts` that `create-next-app` generated.
 **Why:** With `cacheComponents`, every page that reads cookies (all our pages) must be wrapped in its own `<Suspense>`, or the build fails. Our data is per user and must never be cached, so the feature gives us nothing and only adds complexity.
 
-### D10 – No list of trainers for the manager (F2.2 dropped) (2026-11-20)
+### D10 – No list of trainers for the manager (F2.2 dropped) (2026-11-20) – *replaced by D15*
 
 **Decision:** The manager page only has the "create trainer" form.
 **Why:** F2.2 was optional. `GET /api/Users` returns the users of **every** group (111 users when tested), and `UserDto` has no group field, so we cannot reliably show only our own trainers.
 
-### D11 – `loading.tsx` only inside `/trainer` and `/client` (2026-11-20)
+### D11 – `loading.tsx` only inside the role folders (`/manager`, `/trainer`, `/client`) (2026-11-20)
 
 **Decision:** There is no `app/loading.tsx` in the root. There is one in `app/trainer/` and one in `app/client/`.
 **Why:** A root `loading.tsx` wraps the role layouts in Suspense. The page then starts streaming before `requireRole()` runs, so the auth redirect turns into a client-side redirect (status 200) instead of a real HTTP 307. With the loading files below the layouts, the auth redirects are real 307s, and the data pages still get a loading state.
@@ -79,3 +79,58 @@ Every important choice we make is written here with the date and the reason. New
 ### D14 – Git commits (2026-11-20)
 
 **Decision:** Commits are made with the user's own git identity, with no extra co-author lines. `AGENTS.md` (generated automatically by `next dev` for AI coding tools) is in `.gitignore`.
+
+### D15 – Manager sees a list of trainers, filtered by the "g10_" prefix (2026-11-23)
+
+**Decision:** The manager page lists our group's trainers and has the create form underneath. A trainer belongs to our group if their email starts with `g10_`, so new trainer emails **must** start with `g10_` (checked in `createUser()`). Clicking a trainer opens it (a `Collapsible`) and shows their clients, found in `GET /api/Users` by `personalTrainerId` (the manager may not call `/api/Users/Clients`).
+**Why:** `GET /api/Users` returns every group's users with no group field (see D10). The seeded users already use the prefix, so the prefix is the simplest reliable filter.
+
+### D16 – Deleting trainers, clients, programs and exercises (2026-11-23)
+
+**Decision:** One `DeleteButton` (asks with `confirm()`) is used with four server actions:
+- `deleteTrainer()` (manager): only our `g10_` trainers, and only when they have no clients – the button is disabled until their clients are deleted.
+- `deleteClient()` (manager or trainer): deletes the client's workout programs first, then the client.
+- `deleteProgram()` (trainer): own programs only; the backend also deletes the exercises.
+- `deleteExercise()` (trainer): only exercises in the trainer's own programs.
+
+**Why:** Every action checks on the server that the thing belongs to the user or our group, so a changed request can't delete another group's data. Blocking trainers with clients, and deleting a client's programs with the client, means nothing is left pointing to a deleted user.
+
+### D17 – Forms keep their values after an error (2026-11-23)
+
+**Decision:** Forms submit through `onSubmit` + `startTransition` (`components/useFormAction.ts`) instead of `<form action>`. Create forms are cleared only after a success.
+**Why:** React clears a `<form action>` after every submit, also when the server returned an error, so the user had to type everything again.
+
+### D18 – Email validation (2026-11-23)
+
+**Decision:** Emails must look like `name@domain.tld` (`lib/validation.ts`). The browser checks it with a `pattern`, and `createUser()` checks it again on the server.
+**Why:** `type="email"` alone accepts addresses like `martin@l`.
+
+### D19 – Edit everything that can be created (2026-11-23)
+
+**Decision:** The manager can edit trainers, and the trainer can edit clients, programs (including which client it belongs to) and exercises. Edit forms open in a popup (`EditDialog`, a native `<dialog>`) with the current values, and close after saving. The create and edit forms are the same components (`ProgramForm`, `ExerciseForm`, `UserNameEmailFields`).
+**Why:** Shows more of the API and makes the app usable – before, a typo meant deleting and recreating. One form per thing means the same validation everywhere.
+
+### D20 – Account page and change password (2026-11-23)
+
+**Decision:** `/account` (click your name in the top bar) shows your details. Trainers and clients can change their password there; it needs the current password and the new one twice.
+**Why:** The backend only supports changing your own password, with the old password (a trainer can't reset a client's password, and the manager isn't supported).
+
+### D21 – Clients see their trainer, trainers see each client's programs (2026-11-23)
+
+**Decision:** Clients get a "Your personal trainer" card (`GET /api/Users/Trainer`). Trainers can click a client to see the client's programs (`GET /api/WorkoutPrograms/client/{id}`) and create a new program for that client with the client pre-selected.
+
+### D22 – Making the app hard to break (2026-11-23)
+
+**Decision:**
+- Every server action checks the role and ownership (own client / own program / our group's trainer) before changing anything, and validates every field (`lib/validation.ts`): lengths from the backend's DTOs, valid emails, passwords of 4–60 characters, sets 1–50, repetitions 1–500, a time must contain a number.
+- The forms use the same limits as HTML attributes (`maxLength`, `min`, `max`, `pattern`), so most mistakes are caught before sending.
+- Pages show a 404 page for invalid ids (`/trainer/programs/abc`), ids that don't exist, and things that belong to someone else (`parseId()`, `apiFetchOrNotFound()`, ownership checks).
+- Every page also calls `requireRole()`. Layouts and pages render at the same time, so without it a page could call the backend with the wrong role before the layout's redirect.
+- Backend messages are translated where they are unclear ("Email address all ready registered" -> "This email is already in use.", "No match" -> "Your current password is wrong.").
+**Why:** The browser checks can be bypassed and the backend accepts almost anything, so the server actions are the real protection.
+
+### D23 – No exercise library (2026-11-23)
+
+**Decision:** `POST /api/Exercises`, `GET /api/Exercises` and `/unassigned` are not used.
+**Why:** Tested: exercises created that way get `personalTrainerId: null`, so they never appear in the trainer's lists again. See [api.md](api.md).
+

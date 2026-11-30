@@ -71,4 +71,4 @@ Tick off items as they are done. Requirement IDs (F1, F2 ...) refer to [hand-in-
 4. Show the program list and the program details
 5. Create a second program for John Doe (so he has more than one)
 6. Logout → login as John Doe `g10_c1@fit.dk` → show the program list → open a program
-7. Show the code briefly: a server component (e.g. `app/trainer/clients/page.tsx`) and a client component (e.g. `components/AddExerciseForm.tsx`)
+7. Show the code briefly: a server component (e.g. `app/trainer/clients/page.tsx`) and a client component (e.g. `components/ExerciseForm.tsx`)
